@@ -5,8 +5,9 @@ import { transcriptionPrompt } from "@/lib/llm/transcribe";
 const anthropicEndpoint = "https://api.anthropic.com/v1/messages";
 const anthropicVersion = "2023-06-01";
 // The model for every Claude request unless ANTHROPIC_MODEL or a caller
-// names another. Claude Sonnet 4.5 was retired on 2026-11-30.
-const defaultModel = "claude-opus-5-5";
+// names another. Claude Sonnet 4.5 was retired on 2026-11-30; Sonnet 5.5
+// costs half as much as Opus 5.5 ("claude-opus-5-5").
+const defaultModel = "claude-sonnet-5-5";
 
 type ClaudeInput = {
   text: string;
