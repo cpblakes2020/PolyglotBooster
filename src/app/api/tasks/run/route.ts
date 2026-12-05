@@ -11,9 +11,9 @@ import { readTaskRequest } from "@/lib/prompts/taskRequest";
 // Flashcards for a whole textbook page can take a few minutes to write.
 export const maxDuration = 300;
 
-// Each card carries a reading and two explanations, so a page of cards
-// needs more room than the usual 8,192 tokens (about 3–4 minutes at most).
-const flashcardOutputTokens = 16000;
+// Each card carries a reading and two explanations, and the model thinks
+// first, so a page of cards needs more room than the usual 16,000 tokens.
+const flashcardOutputTokens = 32000;
 
 // Japanese flashcards: a word's reading that JMdict doesn't give it is
 // replaced by the dictionary's (when the dictionary is unambiguous) — e.g.

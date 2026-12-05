@@ -39,8 +39,8 @@ Create `.env.local` with the host-owned services you want to enable:
 # Used when a visitor has not supplied their own key in the application.
 ANTHROPIC_API_KEY=your_anthropic_api_key
 
-# Optional. Defaults to claude-sonnet-4-5.
-ANTHROPIC_MODEL=claude-sonnet-4-5
+# Optional. Defaults to claude-opus-5-5.
+ANTHROPIC_MODEL=claude-opus-5-5
 
 # Required for legacy persisted text inputs on Vercel.
 BLOB_READ_WRITE_TOKEN=vercel_blob_read_write_token
