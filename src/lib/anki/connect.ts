@@ -84,12 +84,20 @@ export function deckKey(name: string) {
 }
 
 // The name a deck of PolyglotBooster's (e.g. Polyglot::Thai) has in Anki:
-// itself, or the deck it was renamed to with a sort prefix. A deck by the
-// exact name comes first.
+// itself, or the deck it was renamed to with a sort prefix. Matched level by
+// level, so a deck not made yet goes under its renamed parent
+// (Polyglot::Listening::Spanish → Polyglot::04 Listening::Spanish). At each
+// level a deck by the exact name comes first.
 export function actualDeckName(deck: string, existing: readonly string[]) {
-  if (existing.includes(deck)) return deck;
-  const key = deckKey(deck);
-  return existing.find((name) => deckKey(name) === key) ?? deck;
+  const parts = deck.split("::");
+  let actual = "";
+  for (const part of parts) {
+    const exact = actual ? `${actual}::${part}` : part;
+    const key = deckKey(exact);
+    const children = existing.filter((name) => name.split("::").length === exact.split("::").length && (!actual || name.startsWith(`${actual}::`)));
+    actual = children.includes(exact) ? exact : children.find((name) => deckKey(name) === key) ?? exact;
+  }
+  return actual;
 }
 
 // Each of these PolyglotBooster decks by its name in Anki, made if it
