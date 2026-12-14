@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       learnerLevel: learnerLevel as LearnerLevel,
       outputStyle: outputStyle as OutputStyle,
     });
-    const result = await provider.runRawPrompt(prompt, apiKey);
+    const result = await provider.runRawPrompt(prompt, apiKey, true);
     return NextResponse.json({ result });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "The follow-up question could not be answered." }, { status: 502 });

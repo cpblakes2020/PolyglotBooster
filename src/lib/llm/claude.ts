@@ -8,7 +8,7 @@ const anthropicVersion = "2023-06-01";
 // names another. Claude Sonnet 4.5 was retired on 2026-11-30; Sonnet 5.5
 // costs half as much as Opus 5.5 ("claude-opus-5-5").
 const defaultModel = "claude-sonnet-5-5";
-// Study tasks (analyses, flashcards...) and readings (Thai romanization,
+// Study tasks (analyses, flashcards...), follow-up questions and readings (Thai romanization,
 // kana, pinyin) run on Opus 5.5, which is more accurate at them: Sonnet 5.5
 // mixed up sounds such as ค (kh) and wrote out its working.
 export const strongModel = "claude-opus-5-5";
