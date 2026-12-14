@@ -8,6 +8,10 @@ const anthropicVersion = "2023-06-01";
 // names another. Claude Sonnet 4.5 was retired on 2026-11-30; Sonnet 5.5
 // costs half as much as Opus 5.5 ("claude-opus-5-5").
 const defaultModel = "claude-sonnet-5-5";
+// Study tasks (analyses, flashcards...) and readings (Thai romanization,
+// kana, pinyin) run on Opus 5.5, which is more accurate at them: Sonnet 5.5
+// mixed up sounds such as ค (kh) and wrote out its working.
+export const strongModel = "claude-opus-5-5";
 
 type ClaudeInput = {
   text: string;
@@ -68,7 +72,7 @@ async function sendClaudeMessage(content: unknown, apiKey: string | undefined, m
 
 export async function runClaudeTask(input: ClaudeInput, apiKey?: string) {
   const prompt = await buildStudyPrompt(input);
-  return sendClaudeMessage(prompt, apiKey, input.maxOutputTokens ?? 16000, "Add your Anthropic API key before running a task.", "Claude could not complete the task.", "Claude returned an empty result.");
+  return sendClaudeMessage(prompt, apiKey, input.maxOutputTokens ?? 16000, "Add your Anthropic API key before running a task.", "Claude could not complete the task.", "Claude returned an empty result.", strongModel);
 }
 
 // model: overrides the app's default model for this one prompt.

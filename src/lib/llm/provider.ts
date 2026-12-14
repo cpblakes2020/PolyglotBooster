@@ -1,4 +1,4 @@
-import { extractTextWithClaude, runClaudeRawPrompt, runClaudeTask } from "@/lib/llm/claude";
+import { extractTextWithClaude, runClaudeRawPrompt, runClaudeTask, strongModel } from "@/lib/llm/claude";
 import { extractTextWithOpenAi, runOpenAiRawPrompt, runOpenAiTask } from "@/lib/llm/openai";
 import type { Language, LearnerLevel, OutputStyle, PromptTemplateId } from "@/lib/types";
 
@@ -28,19 +28,20 @@ export type LlmTaskInput = {
 
 export type LlmProvider = {
   runTask: (input: LlmTaskInput, apiKey?: string) => Promise<string>;
-  runRawPrompt?: (prompt: string, apiKey?: string) => Promise<string>;
+  // strong: use the provider's more accurate model, where it has one.
+  runRawPrompt?: (prompt: string, apiKey?: string, strong?: boolean) => Promise<string>;
   extractText?: (source: Buffer, mimeType: string, apiKey?: string, language?: Language) => Promise<string>;
 };
 
 const providers: Record<LlmProviderId, LlmProvider> = {
   anthropic: {
     runTask: runClaudeTask,
-    runRawPrompt: runClaudeRawPrompt,
+    runRawPrompt: (prompt, apiKey, strong) => runClaudeRawPrompt(prompt, apiKey, strong ? strongModel : undefined),
     extractText: extractTextWithClaude,
   },
   openai: {
     runTask: runOpenAiTask,
-    runRawPrompt: runOpenAiRawPrompt,
+    runRawPrompt: (prompt, apiKey) => runOpenAiRawPrompt(prompt, apiKey),
     extractText: extractTextWithOpenAi,
   },
 };

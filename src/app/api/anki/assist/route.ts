@@ -109,7 +109,7 @@ export async function POST(request: Request) {
         outputStyle: typeof body?.outputStyle === "string" ? body.outputStyle.slice(0, 40) : "Concise",
       })
       : describeSelectionPrompt(trimmed, context, language);
-    const reply = (await provider.runRawPrompt(prompt, apiKey)).trim();
+    const reply = (await provider.runRawPrompt(prompt, apiKey, kind === "reading")).trim();
     if (kind === "followup") return NextResponse.json({ result: reply });
     if (kind === "extract" || kind === "describe" || kind === "sentences") return NextResponse.json({ result: parseJsonReply(reply) });
     if (kind === "reading") {
