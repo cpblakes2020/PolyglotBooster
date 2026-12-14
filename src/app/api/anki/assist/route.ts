@@ -30,6 +30,18 @@ function parseJsonReply(reply: string): unknown {
   return JSON.parse(reply.slice(start, end + 1));
 }
 
+// One line of a reading, gloss or translation as plain text: without the
+// Markdown a model sometimes adds (**bold**, `code`, a list bullet) or
+// surrounding quotes, which would otherwise be saved into the note as typed.
+function plainLine(line: string) {
+  return line.trim()
+    .replace(/^(?:[-*•]\s+)/, "")
+    .replace(/\*\*|__|`/g, "")
+    .trim()
+    .replace(/^["“]|["”]$/g, "")
+    .trim();
+}
+
 // Small single-purpose LLM calls for the Anki page:
 // - reading: Thai romanization / Japanese kana / Mandarin pinyin for a text, plus
 //   for Mandarin the other Chinese script and the Japanese kanji form, and for
@@ -104,11 +116,11 @@ export async function POST(request: Request) {
       // A model sometimes writes out its working before the answer; the
       // reading is the last line(s), one per line of the text.
       const lineCount = trimmed.split("\n").filter((line) => line.trim()).length;
-      const reading = reply.split("\n").map((line) => line.trim()).filter(Boolean).slice(-lineCount).join("\n").replace(/^["“]|["”]$/g, "");
+      const reading = reply.split("\n").map(plainLine).filter(Boolean).slice(-lineCount).join("\n");
       const extra = language === "Mandarin" ? mandarinVariantLines(trimmed) : language === "Japanese" && context === "chinese" ? [japaneseChineseLine(trimmed)] : [];
       return NextResponse.json({ result: [reading, ...extra.filter(Boolean)].join("\n") });
     }
-    return NextResponse.json({ result: reply.replace(/^["“]|["”]$/g, "") });
+    return NextResponse.json({ result: reply.split("\n").map(plainLine).filter(Boolean).join("\n") });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "The request could not be completed." }, { status: 502 });
   }

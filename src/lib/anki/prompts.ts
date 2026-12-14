@@ -21,7 +21,7 @@ export function readingPrompt(text: string, language: AnkiLanguage) {
       thaiRomanizationStyle,
       "Thai text:",
       text,
-      "Reply with the romanization only, on one line: no Thai script, no quotes, no tone names, no notes on how you worked it out.",
+      "Reply with the romanization only, on one line, as plain text: no Thai script, no quotes or Markdown, no tone names, no notes on how you worked it out.",
     ].join("\n\n");
   }
   if (language === "Mandarin") {
@@ -30,14 +30,14 @@ export function readingPrompt(text: string, language: AnkiLanguage) {
       pinyinStyle,
       "Chinese text:",
       text,
-      "Reply with the pinyin only: no characters, no quotes, no notes on how you worked it out.",
+      "Reply with the pinyin only, as plain text: no characters, no quotes or Markdown, no notes on how you worked it out.",
     ].join("\n\n");
   }
   return [
     "Give the hiragana reading of the following Japanese text, as a learner would read it aloud.",
     "Japanese text:",
     text,
-    "Reply with the hiragana only: no kanji, no romaji, no quotes, no notes on how you worked it out.",
+    "Reply with the hiragana only, as plain text: no kanji, no romaji, no quotes or Markdown, no notes on how you worked it out.",
   ].join("\n\n");
 }
 
