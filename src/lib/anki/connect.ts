@@ -72,6 +72,35 @@ function withSecondAudio(side: string) {
   }, side);
 }
 
+// A deck name for matching, without the sort prefix a learner may put in
+// front of any part of it to order the deck list ("1 Thai", "02. Thai",
+// "★ Thai", "ZThai" all match "Thai"; "1 Polyglot::Thai" matches
+// "Polyglot::Thai").
+export function deckKey(name: string) {
+  return name.split("::").map((part) => part.trim()
+    .replace(/^(?:\d+[.):]?\s*|[-!#~*_+★☆•·]+\s*)+/, "")
+    .replace(/^Z(?=\s|[A-Z])/, "")
+    .trim().toLowerCase()).join("::");
+}
+
+// The name a deck of PolyglotBooster's (e.g. Polyglot::Thai) has in Anki:
+// itself, or the deck it was renamed to with a sort prefix. A deck by the
+// exact name comes first.
+export function actualDeckName(deck: string, existing: readonly string[]) {
+  if (existing.includes(deck)) return deck;
+  const key = deckKey(deck);
+  return existing.find((name) => deckKey(name) === key) ?? deck;
+}
+
+// Each of these PolyglotBooster decks by its name in Anki, made if it
+// doesn't exist yet.
+async function ensureDecks(decks: string[]) {
+  const existing = await invoke<string[]>("deckNames");
+  const actual = new Map(decks.map((deck) => [deck, actualDeckName(deck, existing)]));
+  for (const deck of new Set(actual.values())) if (!existing.includes(deck)) await invoke<number>("createDeck", { deck });
+  return actual;
+}
+
 // Moves newly created cards into their direction's deck. Anki only does this
 // itself for directions with a deck override in the note type; others land
 // in the deck of the note's existing cards.
@@ -79,16 +108,18 @@ async function fileCards(cardIds: number[]) {
   if (!cardIds.length) return;
   const directions = Object.keys(await invoke<Record<string, unknown>>("modelTemplates", { modelName: ankiNoteType }));
   const cards = await invoke<{ cardId: number; ord: number; deckName: string }[]>("cardsInfo", { cards: cardIds });
-  const moves = new Map<string, number[]>();
-  for (const card of cards) {
+  const wanted = cards.flatMap((card) => {
     const deck = directionDeck(directions[card.ord]);
-    if (deck && deck !== card.deckName) moves.set(deck, [...(moves.get(deck) ?? []), card.cardId]);
+    return deck ? [{ card, deck }] : [];
+  });
+  // Listening decks are only made once there's a card for them.
+  const actual = await ensureDecks(wanted.map(({ deck }) => deck));
+  const moves = new Map<string, number[]>();
+  for (const { card, deck } of wanted) {
+    const target = actual.get(deck) ?? deck;
+    if (target !== card.deckName) moves.set(target, [...(moves.get(target) ?? []), card.cardId]);
   }
-  for (const [deck, ids] of moves) {
-    // Listening decks are only made once there's a card for them.
-    await invoke<number>("createDeck", { deck });
-    await invoke<null>("changeDeck", { cards: ids, deck });
-  }
+  for (const [deck, ids] of moves) await invoke<null>("changeDeck", { cards: ids, deck });
 }
 
 export const anki = {
@@ -230,7 +261,7 @@ export const anki = {
     if (styled !== css) await invoke<null>("updateModelStyling", { model: { name: ankiNoteType, css: styled } });
     await anki.storeMedia(pauseFilename, pauseWav());
 
-    for (const language of missing) if (language !== "English") await invoke<number>("createDeck", { deck: `Polyglot::${language}` });
+    await ensureDecks(missing.filter((language) => language !== "English").map((language) => `Polyglot::${language}`));
     // Adding fields or card types changes the note type's schema, which
     // Anki can only sync one way (it asks to upload); changed card layouts
     // and styling sync normally.
@@ -270,7 +301,7 @@ export const anki = {
       cardTemplates: vocabCardTemplates,
     });
     await anki.storeMedia(pauseFilename, pauseWav());
-    for (const language of audioLanguages) await invoke<number>("createDeck", { deck: `Polyglot::${language}` });
+    await ensureDecks(audioLanguages.map((language) => `Polyglot::${language}`));
   },
 
   // Every tag in the collection, for suggestions.
@@ -301,9 +332,11 @@ export const anki = {
   async addNote(language: AnkiLanguage, fields: Record<string, string>, tags: string[]) {
     // Anki requires a deck here, so use the language's own Polyglot deck (the
     // collection has no "Default" deck); fileCards then moves each card to
-    // its direction's deck.
+    // its direction's deck. (Either may have been renamed to sort the deck
+    // list; see actualDeckName.)
+    const [deckName] = (await ensureDecks([`Polyglot::${language}`])).values();
     const noteId = await invoke<number>("addNote", {
-      note: { deckName: `Polyglot::${language}`, modelName: ankiNoteType, fields, tags, options: { allowDuplicate: true } },
+      note: { deckName, modelName: ankiNoteType, fields, tags, options: { allowDuplicate: true } },
     });
     await fileCards(await noteCards(noteId));
     return noteId;

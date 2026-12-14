@@ -1,6 +1,6 @@
 # PolyglotBooster User Manual
 
-*Last updated: November 22, 2026*
+*Last updated: December 14, 2026*
 
 PolyglotBooster is a study companion for learning languages through other languages. You give it a word, a sentence, or a whole document in the language you're learning; it explains it through a language you already know, reads it aloud, and turns it into Anki flashcards — including rich notes, audio, and new cards for the example sentences and related words it finds along the way.
 
@@ -330,6 +330,8 @@ Anki creates a **card for each language direction** that has both sides filled i
 Card directions exist between each language and English, plus Indonesian–Thai, Indonesian–Japanese, Thai–Japanese, Spanish–French, Mandarin–Japanese and Mandarin–Thai.
 
 Cards with English go in that language's deck (an *English → Spanish* card in **Polyglot::Spanish**); cards between two languages go in **Polyglot::Cross-Language::***A*-*B* (e.g. **Cross-Language::Thai-Mandarin**). When PolyglotBooster saves a note, it puts any new cards in those decks. When you fill in a language directly in Anki or on your phone, Anki puts the new cards in the right deck only if that card direction has a *deck override* (Anki: **Tools → Manage Note Types → Polyglot Vocab → Cards → Options → Deck Override**); without one, they land in the deck of the note's other cards.
+
+**Ordering the deck list.** Anki lists decks alphabetically. To move the ones you use most to the top, rename them with a number or symbol in front: in Anki's deck list, click the gear beside a deck, choose **Rename**, and type the new name (e.g. `Polyglot::1 Thai`, `Polyglot::2 Japanese`, or `1 Polyglot` for the whole group), then sync. Use `01`, `02`… if you'll number more than nine. PolyglotBooster still recognizes its decks after you rename them this way: it ignores a number (`1 `, `02. `, `3) `, `10 - `), a symbol (`★ `, `! `, `~ `…) or a `Z` (`ZThai`, `Z Thai`) at the start of any part of the name. Keep the rest of the name as it was (**Thai**, **Listening**, **Cross-Language**, **Thai-Japanese**); a deck renamed any other way is treated as a different deck, and PolyglotBooster makes a new one with the original name.
 
 **Chinese characters:** Mandarin is entered in simplified characters. Its reading under **more** shows the pinyin, then the other script — *Traditional:* for simplified text, or *Simplified:* if you entered traditional text from Taiwan or Hong Kong — and, for words, the *Japanese kanji* form when it differs (e.g. 经济 → 経済). On a Japanese note that also has Mandarin, the reading adds the *Simplified Chinese* form of the kanji. These are character-form conversions, not translations.
 
