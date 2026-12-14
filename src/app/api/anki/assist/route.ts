@@ -101,7 +101,10 @@ export async function POST(request: Request) {
     if (kind === "followup") return NextResponse.json({ result: reply });
     if (kind === "extract" || kind === "describe" || kind === "sentences") return NextResponse.json({ result: parseJsonReply(reply) });
     if (kind === "reading") {
-      const reading = reply.replace(/^["“]|["”]$/g, "");
+      // A model sometimes writes out its working before the answer; the
+      // reading is the last line(s), one per line of the text.
+      const lineCount = trimmed.split("\n").filter((line) => line.trim()).length;
+      const reading = reply.split("\n").map((line) => line.trim()).filter(Boolean).slice(-lineCount).join("\n").replace(/^["“]|["”]$/g, "");
       const extra = language === "Mandarin" ? mandarinVariantLines(trimmed) : language === "Japanese" && context === "chinese" ? [japaneseChineseLine(trimmed)] : [];
       return NextResponse.json({ result: [reading, ...extra.filter(Boolean)].join("\n") });
     }
