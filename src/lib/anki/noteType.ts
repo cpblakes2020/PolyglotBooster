@@ -102,6 +102,10 @@ export function cardTemplate(from: NoteLanguage, to: NoteLanguage): CardTemplate
 // can't seek, and hides the filename from the card's script, so
 // PolyglotBooster also writes the filename in a pb-src span next to the tag
 // (see soundField). A recording without one keeps Anki's own button.
+//
+// AnkiMobile won't play the same audio element again once it has reached the
+// end, so a finished recording is loaded again before replaying it, and the
+// loop does that itself instead of using audio.loop.
 const listeningPlayer = `<script>
 (function () {
   var boxes = document.querySelectorAll(".pb-listen:not([data-ready])");
@@ -123,14 +127,20 @@ const listeningPlayer = `<script>
   function addPlayer(track) {
     var src = track.querySelector(".pb-src");
     if (!src) return;
-    var audio = new Audio(src.getAttribute("data-src"));
+    var file = src.getAttribute("data-src");
+    var audio = new Audio(file);
+    var looping = false;
     players.push(audio);
     function start() {
       for (var i = 0; i < players.length; i++) if (players[i] !== audio) players[i].pause();
-      audio.play();
+      if (audio.ended) audio.src = file;
+      var playing = audio.play();
+      if (playing && playing.catch) playing.catch(function () {});
     }
     function back(seconds) {
-      audio.currentTime = Math.max(0, audio.currentTime - seconds);
+      var at = Math.max(0, audio.currentTime - seconds);
+      if (audio.ended) audio.src = file;
+      audio.currentTime = at;
       if (audio.paused) start();
     }
     var controls = document.createElement("div");
@@ -140,13 +150,18 @@ const listeningPlayer = `<script>
     label.textContent = track.getAttribute("data-track");
     var play = button("▶", "Play", function () { if (audio.paused) start(); else audio.pause(); });
     var loop = button("🔁", "Loop", function (el) {
-      audio.loop = !audio.loop;
-      el.className = audio.loop ? "active" : "";
-      if (audio.loop && audio.paused) start();
+      looping = !looping;
+      el.className = looping ? "active" : "";
+      el.setAttribute("aria-pressed", String(looping));
+      if (looping && audio.paused) start();
     });
     audio.addEventListener("play", function () { play.textContent = "⏸"; play.title = "Pause"; });
     audio.addEventListener("pause", function () { play.textContent = "▶"; play.title = "Play"; });
-    audio.addEventListener("ended", function () { play.textContent = "▶"; play.title = "Play"; });
+    audio.addEventListener("ended", function () {
+      if (looping) return start();
+      play.textContent = "▶";
+      play.title = "Play";
+    });
     audio.addEventListener("error", function () { track.classList.remove("pb-has-player"); controls.remove(); });
     controls.appendChild(label);
     controls.appendChild(button("↺10", "Back 10 seconds", function () { back(10); }));
