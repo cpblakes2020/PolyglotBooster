@@ -1,6 +1,6 @@
 # PolyglotBooster User Manual
 
-*Last updated: December 14, 2026*
+*Last updated: December 20, 2026*
 
 PolyglotBooster is a study companion for learning languages through other languages. You give it a word, a sentence, or a whole document in the language you're learning; it explains it through a language you already know, reads it aloud, and turns it into Anki flashcards — including rich notes, audio, and new cards for the example sentences and related words it finds along the way.
 
@@ -656,7 +656,7 @@ Study a **Polyglot::Listening::***Language* deck in one of two ways. Which way i
 **Pausing the recordings Anki plays by itself.** The buttons on the card control their own playback, not the recordings Anki starts automatically. To pause those:
 
 - **AnkiMobile (iPhone/iPad):** in AnkiMobile's preferences, assign **Pause Audio** (and, if you like, **Current Audio -5s**) to the top bar or to a tap or swipe. They're also in the study screen's tools (the gear icon). *Pause Audio* stops the recording and starts it again where it left off.
-- **Anki on a computer:** **More → Pause Audio** during review, or its keyboard shortcut shown in that menu; **Audio -5s / +5s** are there too.
+- **Anki on a computer:** press **5** to pause, and again to carry on where it left off. **6** goes back 5 seconds and **7** goes forward 5. They're also in the **More** menu, as **Pause Audio** and **Audio -5s / +5s**. If a key does nothing, click the card first.
 - Pressing space to show the answer also stops the front's recordings.
 
 **Hands-free.** Anki's **Auto Advance** runs the deck for you: play both recordings, show the text and play the first again, then go to the next card.
@@ -664,6 +664,11 @@ Study a **Polyglot::Listening::***Language* deck in one of two ways. Which way i
 1. Give the listening deck its own options preset (deck ⚙ → **Options** → add a preset, e.g. *Listening*), so your other decks aren't affected.
 2. Under **Auto Advance**, turn on **Wait for audio**, set **Question action** to *Show Answer* and **Answer action** to *Answer Good* (or *Bury Card* to go through each card once). Set *Seconds to show question/answer for* to a short pause, e.g. 2.
 3. Start studying the deck and turn on Auto Advance from the **More** menu (Shift+A on a computer). On a phone, it's in the review screen's menu. It runs until you turn it off or the deck runs out.
+
+**Pausing Auto Advance:**
+
+- **On a computer:** press **5** to pause in the middle of a recording, and again to carry on. To stay on a card (e.g. to read the text), press **Shift+A** to turn Auto Advance off, and again to turn it back on. A recording that's already playing may continue, so press **5** too if you want silence.
+- **AnkiMobile (iPhone/iPad):** in AnkiMobile's preferences (from the main Decks screen), assign both **Pause Audio** and **Auto Advance** to the top bar, or to a tap or swipe. Then you can pause a recording, or turn Auto Advance off and on, without opening a menu.
 
 **To keep looping** through the same paragraphs without changing their review schedule, make a **filtered deck** (*Tools → Create Filtered Deck*, search `deck:"Polyglot::Listening::Japanese"`, or `deck:"Polyglot::Listening"` for every language). Turn off *Reschedule cards based on my answers* and give *Good* a short delay. With Auto Advance answering *Good*, each card comes back after the others. **Empty** the filtered deck when you're done.
 
