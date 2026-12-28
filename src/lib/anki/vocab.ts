@@ -75,6 +75,8 @@ export const pbTags = {
   branch: "pb::branch",
   // Listening notes: a paragraph to listen to, with listening cards only.
   listening: "pb::listening",
+  // Notes given a reading card (loopless Thai) on the Thai reading tab.
+  reading: "pb::reading",
 };
 
 export function wordTemplateId(language: AnkiLanguage) {

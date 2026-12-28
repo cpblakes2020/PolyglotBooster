@@ -292,7 +292,7 @@ This adds, without touching anything already in Anki:
 - a note type called **Polyglot Vocab**, and
 - a deck for each language: **Polyglot::Indonesian**, **::Thai**, **::Japanese**, **::Spanish**, **::French** and **::Mandarin**.
 
-It includes [listening cards](#63b-listening-notes); their decks (**Polyglot::Listening::***Language*) are made when you add your first listening note.
+It includes [listening cards](#63b-listening-notes) and [Thai reading cards](#63d-thai-reading-cards); their decks (**Polyglot::Listening::***Language* and **Polyglot::Reading::Thai**) are made when you add the first card of each kind.
 
 The page then shows **Connected to Anki**, and you're ready.
 
@@ -310,6 +310,10 @@ If you set up Polyglot Vocab before listening cards existed, the Anki page offer
 
 When a later version of PolyglotBooster improves the listening cards, the page shows **Update listening cards** instead. It only replaces the listening card layouts, so afterwards an ordinary sync is enough (Anki won't ask to upload); sync your computer, then your phone.
 
+### 5.4c Adding Thai reading cards to an older setup
+
+If you set up Polyglot Vocab before [Thai reading cards](#63d-thai-reading-cards) existed, the Anki page offers **Add Thai reading cards**. It adds the *Reading* field, the reading card and four free Thai fonts (about 0.8 MB, which sync to your phone like audio). Your existing notes and cards stay as they are, and no note gets a reading card until you choose it. Follow the same three steps as in [5.4a](#54a-adding-spanish-french-and-mandarin-to-an-older-setup): sync your phone first, click the button, then upload from your computer and sync your phone.
+
 ### 5.5 How Polyglot Vocab notes work
 
 One note holds one item in several languages. Its fields are:
@@ -324,6 +328,7 @@ One note holds one item in several languages. Its fields are:
 | Origin | The language the item was first learned in |
 | Listening | Filled in (e.g. *yes*): the note also gets a [listening card](#63b-listening-notes) for each of its languages that has audio |
 | ListeningOnly | Filled in on a paragraph made on the *Listening* tab: the note gets only listening cards, not the usual directions |
+| Reading | Filled in (e.g. *yes*) on a note with Thai: the note also gets a [Thai reading card](#63d-thai-reading-cards) |
 
 Anki creates a **card for each language direction** that has both sides filled in — for example a note with English and Thai gives you *English → Thai* and *Thai → English* cards. Fill in Japanese later and the Japanese directions appear automatically.
 
@@ -558,6 +563,22 @@ First choose what kind of recording it is:
 
 **If it doesn't split well.** Change **Pause between pieces** and click the find button again. The default is 0.5 seconds for repeated phrases and 0.3 for a monologue. A pause is worked out from how loud each recording's speech is, so light background sound shouldn't get in the way, but loud music or several people talking may not split well. Very short sentences are the likeliest to be misheard, so listen as you check the text. Cards made this way keep their recordings: Bulk audio leaves them alone.
 
+### 6.3d Thai reading cards
+
+Thai signs, advertisements and some subtitles use **loopless** letters, without the small circles that textbooks show. A **Thai reading card** practises reading them:
+
+- **Front:** the Thai in a loopless font, with no audio or romanization. The font is one of three (Kanit, Prompt or Noto Sans Thai) and can change from day to day, so you learn the letters and not one font.
+- **Back:** the same text in that font, with its name, then in a looped font so you can compare the letters. The audio plays, and **more** shows the English and your notes.
+
+To give notes a reading card, open the **Thai reading** tab:
+
+1. Optionally type an **Anki search** to narrow the notes, e.g. `tag:source::TSP::3`.
+2. Leave **Only words I already know** ticked to find only notes whose *Thai → English* card has an interval of 21 days or more. With words you know well, the script is the only hard part. Untick it to choose from all your Thai notes.
+3. Click **Find notes**. The first 20 are ticked, to keep the number of new cards manageable; tick others, or use **Select all / none**. A note with Latin letters in its Thai field (e.g. an old romanization) is marked and left unticked, because they would show on the front of the card.
+4. Click **Give N notes a reading card**. The cards go in **Polyglot::Reading::Thai**, and the notes are tagged `pb::reading`. Their other cards and review history don't change. Sync to get them on your phone.
+
+Notes that already have a reading card, and paragraphs made on the *Listening* tab, are left out. To take a reading card away again, clear the note's *Reading* field in Anki and run **Tools → Empty Cards**.
+
 ### Send to Anki from the study desk
 
 On a result or saved review (Indonesian, Thai, Japanese, Spanish, French or Mandarin explained in English), click **Send to Anki**:
@@ -692,6 +713,7 @@ After re-recording audio, old clips remain in Anki's media folder. **Tools → C
 | **Open in Anki** does nothing | The Anki window probably opened behind your browser — check the taskbar/dock. |
 | A card has no audio | Run **Bulk audio**; it records anything missing. |
 | A romanization or suggestion looks wrong | Edit it before saving — every generated text is editable. |
+| A Thai reading card shows ordinary looped letters | The fonts haven't reached that device yet: sync Anki on the computer, then on the phone, and let the media sync finish. |
 | Changes don't appear on your phone | Sync in Anki on the computer, then on the phone. |
 | Something's off after an update | Reload the page (the ⟳ button in the installed app). |
 
@@ -716,6 +738,7 @@ After re-recording audio, old clips remain in Anki's media folder. **Tools → C
 | `pb::skip::<language>` | You chose *Never analyze this note* — remove the tag to bring it back |
 | `pb::branch` | The note was created from another note's analysis (see its *Seen in:* line) |
 | `pb::listening` | The note has listening cards (a paragraph made on the *Listening* tab, or a note given a listening card there) |
+| `pb::reading` | The note was given a Thai reading card on the *Thai reading* tab |
 
 Search for them in Anki's Browse window, e.g. `tag:pb::branch`.
 

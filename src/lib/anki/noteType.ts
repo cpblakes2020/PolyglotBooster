@@ -6,6 +6,7 @@
 // A note with its Listening field filled also gets a listening card for
 // each of its languages. A note with ListeningOnly filled too (a paragraph
 // made on the Listening tab) gets only those, not the usual directions.
+// A Thai note with its Reading field filled also gets a reading card.
 
 // Languages in the order their fields appear. (A collection may also have
 // Balinese fields from before; PolyglotBooster leaves those alone.)
@@ -20,6 +21,7 @@ export type NoteLanguage = typeof noteLanguages[number];
 export const spokenLanguages = noteLanguages.filter((language) => language !== "English");
 export const listeningField = "Listening";
 export const listeningOnlyField = "ListeningOnly";
+export const readingField = "Reading";
 
 export const vocabNoteFields = [
   "English",
@@ -31,6 +33,7 @@ export const vocabNoteFields = [
   ...spokenLanguages.map((language) => `Audio2_${language}`),
   listeningField,
   listeningOnlyField,
+  readingField,
 ];
 
 // Card directions. Each pair gets a card both ways; a card only exists for a
@@ -250,13 +253,81 @@ ${more("")}
   };
 }
 
+// Reading cards: practice at reading the loopless letters of Thai signs and
+// subtitles. The front is only the text, in a loopless font; the back shows
+// it again above the same text in a looped font, with the recordings, and the
+// English and notes under "more". Only notes with the Reading field filled
+// get one.
+export const readingLanguages = ["Thai"] as const satisfies readonly NoteLanguage[];
+
+export function readingTemplateName(language: NoteLanguage) {
+  return `${language} reading`;
+}
+
+// The fonts (SIL Open Font License), served from public/anki-fonts and copied
+// into Anki's media folder, from where they sync to the learner's phone. The
+// "_" keeps Tools → Check Media from listing them as unused. The CSS names
+// are PolyglotBooster's own, so an installed font is never used instead.
+export const looplessFonts = [
+  { name: "Kanit", family: "pb-kanit", file: "_pb-kanit.ttf" },
+  { name: "Prompt", family: "pb-prompt", file: "_pb-prompt.ttf" },
+  { name: "Noto Sans Thai", family: "pb-notosansthai", file: "_pb-notosansthai.ttf" },
+];
+export const loopedFont = { name: "Noto Sans Thai Looped", family: "pb-notosansthailooped", file: "_pb-notosansthailooped.ttf" };
+export const readingFonts = [...looplessFonts, loopedFont];
+
+// Picks the card's loopless font from its text and the date, so the back
+// shows the same font as the front (Anki runs each side separately) but the
+// card comes up in different fonts over time.
+const looplessPicker = `<script>
+(function () {
+  var fonts = ${JSON.stringify(looplessFonts.map(({ name, family }) => [name, family]))};
+  var boxes = document.querySelectorAll(".pb-loopless");
+  for (var b = 0; b < boxes.length; b++) {
+    var seed = boxes[b].textContent.trim() + new Date().toDateString();
+    var hash = 0;
+    for (var i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    var font = fonts[hash % fonts.length];
+    boxes[b].style.fontFamily = '"' + font[1] + '"';
+    var label = document.querySelector(".pb-font-name");
+    if (label) label.textContent = font[0];
+  }
+})();
+</script>`;
+
+export function readingTemplate(language: NoteLanguage): CardTemplate {
+  const tag = `<div class="tag">${language.toUpperCase()} · READING</div>`;
+  return {
+    Name: readingTemplateName(language),
+    Front: `{{#${readingField}}}{{#${language}}}
+${tag}
+<div class="reading-text pb-loopless">{{${language}}}</div>
+${looplessPicker}
+{{/${language}}}{{/${readingField}}}`,
+    Back: `${tag}
+<div class="reading-text pb-loopless">{{${language}}}</div>
+<div class="tag pb-font-name">${looplessFonts[0].name}</div>
+<hr id="answer">
+<div class="reading-text pb-looped">{{${language}}}</div>
+<div class="tag">${loopedFont.name}</div>
+${looplessPicker}
+${audio(language)}
+<details class="more">
+<summary>more</summary>
+{{#English}}<div class="listening-english">{{English}}</div>{{/English}}
+{{Notes_${language}}}
+</details>`,
+  };
+}
+
 // Into-English directions first, then the rest, as in the original, then
-// the listening cards.
+// the listening and reading cards.
 export const vocabCardTemplates: CardTemplate[] = [
   ...pairs.filter(([a]) => a === "English").map(([, b]) => cardTemplate("English", b)),
   ...pairs.filter(([a]) => a === "English").map(([, b]) => cardTemplate(b, "English")),
   ...pairs.filter(([a]) => a !== "English").flatMap(([a, b]) => [cardTemplate(a, b), cardTemplate(b, a)]),
   ...spokenLanguages.map(listeningTemplate),
+  ...readingLanguages.map(readingTemplate),
 ];
 
 // Styling for the listening cards. Setting up listening adds it to an
@@ -323,4 +394,27 @@ ${listeningCssMarker}
   color: #fff;
 }`;
 
-export const vocabNoteCss = ".card {\n  font-family: -apple-system, \"Segoe UI\", \"Noto Sans Thai\", \"Noto Sans JP\", \"Noto Sans\", sans-serif;\n  font-size: 28px;\n  text-align: center;\n  color: #1a1a1a;\n  background-color: #fafafa;\n  padding: 24px 20px;\n}\n\n.tag {\n  font-size: 13px;\n  letter-spacing: 0.08em;\n  text-transform: uppercase;\n  color: #8a8a8a;\n  margin-bottom: 8px;\n}\n\n.prompt {\n  font-size: 34px;\n  line-height: 1.3;\n}\n\nhr#answer {\n  margin: 22px auto;\n  width: 60%;\n  border: none;\n  border-top: 1px solid #ddd;\n}\n\n.answer {\n  font-size: 34px;\n  line-height: 1.3;\n  color: #0e6b56;\n  margin-bottom: 10px;\n}\n\ndetails.more {\n  margin: 18px auto 0;\n  text-align: left;\n  display: inline-block;\n  max-width: 480px;\n  font-size: 16px;\n  line-height: 1.5;\n  color: #3a3a3a;\n}\n\ndetails.more summary {\n  cursor: pointer;\n  text-align: center;\n  color: #8a8a8a;\n  font-size: 13px;\n  letter-spacing: 0.04em;\n}\n\ndetails.more[open] summary {\n  margin-bottom: 10px;\n}\n\n.origin {\n  margin-top: 16px;\n  display: inline-block;\n  font-size: 11px;\n  letter-spacing: 0.03em;\n  padding: 3px 10px;\n  border-radius: 20px;\n  background: #eeeeee;\n  color: #999999;\n}\n\ndetails.more .origin {\n  margin-top: 0;\n  margin-bottom: 10px;\n}" + listeningCss;
+// Styling for the reading cards, which follows the listening cards' in the
+// note type's CSS.
+export const readingCss = `
+
+/* PolyglotBooster reading cards */
+${readingFonts.map(({ family, file }) => `@font-face { font-family: "${family}"; src: url("${file}"); }`).join("\n")}
+
+.reading-text {
+  font-size: 38px;
+  line-height: 1.6;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.pb-loopless {
+  font-family: "${looplessFonts[0].family}";
+}
+
+.pb-looped {
+  font-family: "${loopedFont.family}";
+  color: #0e6b56;
+}`;
+
+export const vocabNoteCss = ".card {\n  font-family: -apple-system, \"Segoe UI\", \"Noto Sans Thai\", \"Noto Sans JP\", \"Noto Sans\", sans-serif;\n  font-size: 28px;\n  text-align: center;\n  color: #1a1a1a;\n  background-color: #fafafa;\n  padding: 24px 20px;\n}\n\n.tag {\n  font-size: 13px;\n  letter-spacing: 0.08em;\n  text-transform: uppercase;\n  color: #8a8a8a;\n  margin-bottom: 8px;\n}\n\n.prompt {\n  font-size: 34px;\n  line-height: 1.3;\n}\n\nhr#answer {\n  margin: 22px auto;\n  width: 60%;\n  border: none;\n  border-top: 1px solid #ddd;\n}\n\n.answer {\n  font-size: 34px;\n  line-height: 1.3;\n  color: #0e6b56;\n  margin-bottom: 10px;\n}\n\ndetails.more {\n  margin: 18px auto 0;\n  text-align: left;\n  display: inline-block;\n  max-width: 480px;\n  font-size: 16px;\n  line-height: 1.5;\n  color: #3a3a3a;\n}\n\ndetails.more summary {\n  cursor: pointer;\n  text-align: center;\n  color: #8a8a8a;\n  font-size: 13px;\n  letter-spacing: 0.04em;\n}\n\ndetails.more[open] summary {\n  margin-bottom: 10px;\n}\n\n.origin {\n  margin-top: 16px;\n  display: inline-block;\n  font-size: 11px;\n  letter-spacing: 0.03em;\n  padding: 3px 10px;\n  border-radius: 20px;\n  background: #eeeeee;\n  color: #999999;\n}\n\ndetails.more .origin {\n  margin-top: 0;\n  margin-bottom: 10px;\n}" + listeningCss + readingCss;

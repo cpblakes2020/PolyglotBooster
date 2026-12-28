@@ -4,7 +4,7 @@
 // works on the machine running Anki, and only once this site's origin is in
 // AnkiConnect's webCorsOriginList.
 
-import { listeningCss, listeningCssMarker, listeningField, listeningOnlyField, listeningTemplate, listeningTemplateName, noteLanguages, pauseFilename, pauseWav, spokenLanguages, vocabCardTemplates, vocabNoteCss, vocabNoteFields, type NoteLanguage } from "@/lib/anki/noteType";
+import { listeningCss, listeningCssMarker, listeningField, listeningOnlyField, listeningTemplate, listeningTemplateName, noteLanguages, pauseFilename, pauseWav, readingCss, readingField, readingFonts, readingLanguages, readingTemplate, readingTemplateName, spokenLanguages, vocabCardTemplates, vocabNoteCss, vocabNoteFields, type NoteLanguage } from "@/lib/anki/noteType";
 import { ankiNoteType, audioLanguages, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
 
 const endpoint = "http://127.0.0.1:8765";
@@ -29,6 +29,9 @@ async function invoke<T>(action: string, params?: Record<string, unknown>): Prom
   return data.result;
 }
 
+// Whether the note type has a kind of card, in this version's form.
+export type FeatureState = "missing" | "outdated" | "current";
+
 type NoteInfo = { noteId: number; tags: string[]; fields: Record<string, { value: string; order: number }>; modelName: string };
 
 function toVocabNote(info: NoteInfo): VocabNote {
@@ -46,12 +49,15 @@ export function ankiSearchValue(value: string) {
 
 // The deck a card direction belongs in: Polyglot::X for X ↔ English,
 // Polyglot::Cross-Language::A-B (in field order) for a language pair, and
-// Polyglot::Listening::X for X's listening cards. Undefined for directions
+// Polyglot::Listening::X and Polyglot::Reading::X for X's listening and
+// reading cards. Undefined for directions
 // PolyglotBooster doesn't know (e.g. Balinese), which are left where Anki
 // put them.
 export function directionDeck(direction: string) {
   const listening = spokenLanguages.find((language) => listeningTemplateName(language) === direction);
   if (listening) return `Polyglot::Listening::${listening}`;
+  const reading = readingLanguages.find((language) => readingTemplateName(language) === direction);
+  if (reading) return `Polyglot::Reading::${reading}`;
   const sides = direction.split(" → ") as NoteLanguage[];
   if (sides.length !== 2 || !sides.every((side) => noteLanguages.includes(side))) return undefined;
   const [a, b] = [...sides].sort((x, y) => noteLanguages.indexOf(x) - noteLanguages.indexOf(y));
@@ -109,6 +115,25 @@ async function ensureDecks(decks: string[]) {
   return actual;
 }
 
+// Whether a card template is one PolyglotBooster keeps up to date itself (a
+// listening or reading card), rather than a language direction.
+function isOwnTemplate(name: string) {
+  return spokenLanguages.some((language) => listeningTemplateName(language) === name) || readingLanguages.some((language) => readingTemplateName(language) === name);
+}
+
+// Copies the reading cards' fonts from this site into collection.media.
+async function storeReadingFonts() {
+  for (const { file } of readingFonts) {
+    const response = await fetch(`/anki-fonts/${file}`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    // TrueType files start with 00 01 00 00; a sign-in page doesn't.
+    if (!response.ok || bytes[0] !== 0 || bytes[1] !== 1) throw new AnkiConnectError(`The font ${file} couldn't be loaded from PolyglotBooster. Reload the page and try again.`);
+    let binary = "";
+    for (let start = 0; start < bytes.length; start += 4096) binary += String.fromCharCode(...bytes.subarray(start, start + 4096));
+    await anki.storeMedia(file, btoa(binary));
+  }
+}
+
 // Moves newly created cards into their direction's deck. Anki only does this
 // itself for directions with a deck override in the note type; others land
 // in the deck of the note's existing cards.
@@ -157,7 +182,7 @@ export const anki = {
   // Note: Anki ignores field updates to a note that's currently open in its
   // Browse window editor — close or move off it first.
   async updateFields(noteId: number, fields: Record<string, string>) {
-    // Only language fields (and the Listening switches) can create cards;
+    // Only language fields (and the Listening and Reading switches) can create cards;
     // audio and notes fields can't.
     const languageFields = Object.keys(fields).some((name) => !/^(Audio2?|Notes)_/.test(name));
     const before = languageFields ? await noteCards(noteId) : [];
@@ -177,31 +202,37 @@ export const anki = {
   // What an existing Polyglot Vocab lacks: languages PolyglotBooster
   // supports that it has no fields for, and whether its listening cards (the
   // Audio2_ fields, the Listening and ListeningOnly fields, the listening
-  // templates and the directions' ListeningOnly switch) are missing or older
-  // than this version of PolyglotBooster's.
-  async missingFeatures(): Promise<{ languages: NoteLanguage[]; listening: "missing" | "outdated" | "current" }> {
+  // templates and the directions' ListeningOnly switch) or reading cards (the
+  // Reading field and templates) are missing or older than this version of
+  // PolyglotBooster's.
+  async missingFeatures(): Promise<{ languages: NoteLanguage[]; listening: FeatureState; reading: FeatureState }> {
     const fields = await anki.fieldNames();
     const languages = noteLanguages.filter((language) => !fields.includes(language));
-    if (!fields.includes(listeningField)) return { languages, listening: "missing" };
     const templates = await invoke<Record<string, { Front: string; Back: string }>>("modelTemplates", { modelName: ankiNoteType });
+    const differs = (template: { Name: string; Front: string; Back: string }) => templates[template.Name]?.Front !== template.Front || templates[template.Name]?.Back !== template.Back;
+    const readingTemplates = readingLanguages.map(readingTemplate);
+    const reading = !fields.includes(readingField) || readingTemplates.some(({ Name }) => !templates[Name]) ? "missing" : readingTemplates.some(differs) ? "outdated" : "current";
+    if (!fields.includes(listeningField)) return { languages, listening: "missing", reading };
     const outdated = !fields.includes(listeningOnlyField)
-      || spokenLanguages.map(listeningTemplate).some((template) => templates[template.Name]?.Front !== template.Front || templates[template.Name]?.Back !== template.Back)
-      || Object.entries(templates).some(([name, template]) => directionDeck(name) && !name.endsWith(" listening") && !template.Front.includes(`{{^${listeningOnlyField}}}`));
-    return { languages, listening: outdated ? "outdated" : "current" };
+      || spokenLanguages.map(listeningTemplate).some(differs)
+      || Object.entries(templates).some(([name, template]) => directionDeck(name) && !isOwnTemplate(name) && !template.Front.includes(`{{^${listeningOnlyField}}}`));
+    return { languages, listening: outdated ? "outdated" : "current", reading };
   },
 
   // Brings an existing Polyglot Vocab up to date: adds the missing
   // languages' fields (each next to the existing fields of its kind), the
-  // Audio2_ fields and the Listening and ListeningOnly fields, adds every
-  // card template it lacks (directions and listening cards), keeps
+  // Audio2_ fields and the Listening, ListeningOnly and Reading fields, adds
+  // every card template it lacks (directions, listening and reading cards), keeps
   // listening-only notes out of the existing directions and gives them the
   // second recording, adds the
-  // listening cards' styling, repairs older card backs whose "more"
+  // listening and reading cards' styling and the reading fonts, repairs older card backs whose "more"
   // disclosure lost its </summary>, and creates the new languages' decks.
   // Existing notes and cards stay as they are. This changes the note type,
   // so Anki asks for a one-way sync afterwards.
   async upgradeNoteType() {
     const { languages: missing } = await anki.missingFeatures();
+    // First, so a font that can't be loaded leaves the note type as it was.
+    await storeReadingFonts();
     const fieldCount = (await anki.fieldNames()).length;
     for (const language of missing) {
       for (const field of [language, `Audio_${language}`, `Notes_${language}`]) {
@@ -209,7 +240,7 @@ export const anki = {
         const prefix = field.startsWith("Audio_") ? "Audio_" : field.startsWith("Notes_") ? "Notes_" : "";
         const sameKind = fields
           .map((name, index) => ({ name, index }))
-          .filter(({ name }) => prefix ? name.startsWith(prefix) : !name.includes("_") && name !== "Origin" && name !== listeningField && name !== listeningOnlyField);
+          .filter(({ name }) => prefix ? name.startsWith(prefix) : !name.includes("_") && name !== "Origin" && name !== listeningField && name !== listeningOnlyField && name !== readingField);
         const index = sameKind.length ? sameKind[sameKind.length - 1].index + 1 : fields.length;
         await invoke<null>("modelFieldAdd", { modelName: ankiNoteType, fieldName: field, index });
       }
@@ -221,7 +252,7 @@ export const anki = {
       const listening = fields.indexOf(listeningField);
       await invoke<null>("modelFieldAdd", { modelName: ankiNoteType, fieldName: `Audio2_${language}`, index: listening < 0 ? fields.length : listening });
     }
-    for (const field of [listeningField, listeningOnlyField]) {
+    for (const field of [listeningField, listeningOnlyField, readingField]) {
       const fields = await anki.fieldNames();
       if (!fields.includes(field)) await invoke<null>("modelFieldAdd", { modelName: ankiNoteType, fieldName: field, index: fields.length });
     }
@@ -244,9 +275,9 @@ export const anki = {
         Back = correct.Back;
         repaired += 1;
       }
-      // The listening cards are PolyglotBooster's own, so they're replaced
-      // with the current version.
-      if (correct && name.endsWith(" listening")) {
+      // The listening and reading cards are PolyglotBooster's own, so they're
+      // replaced with the current version.
+      if (correct && isOwnTemplate(name)) {
         if (Front !== correct.Front || Back !== correct.Back) refreshed += 1;
         ({ Front, Back } = correct);
       }
@@ -261,11 +292,11 @@ export const anki = {
     }
     if (Object.keys(updates).length) await invoke<null>("updateModelTemplates", { model: { name: ankiNoteType, templates: updates } });
 
-    // The listening styling sits at the end of the note type's CSS, so it's
-    // replaced there with the current version.
+    // The listening and reading styling sits at the end of the note type's
+    // CSS, so it's replaced there with the current version.
     const { css } = await invoke<{ css: string }>("modelStyling", { modelName: ankiNoteType });
     const marker = css.indexOf(listeningCssMarker);
-    const styled = (marker < 0 ? css : css.slice(0, marker)).trimEnd() + listeningCss;
+    const styled = (marker < 0 ? css : css.slice(0, marker)).trimEnd() + listeningCss + readingCss;
     if (styled !== css) await invoke<null>("updateModelStyling", { model: { name: ankiNoteType, css: styled } });
     await anki.storeMedia(pauseFilename, pauseWav());
 
@@ -301,6 +332,7 @@ export const anki = {
   // First-time setup for a profile without the note type: creates Polyglot
   // Vocab and one deck per learning language (where addNote puts new notes).
   async setUpNoteType() {
+    await storeReadingFonts();
     await invoke<unknown>("createModel", {
       modelName: ankiNoteType,
       inOrderFields: vocabNoteFields,
