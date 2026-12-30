@@ -514,7 +514,7 @@ To make listening notes, open the **Listening** tab:
 1. If you saved text with **Save for listening** on the study desk, it's listed under **Saved for listening**. Click **Use** to put it in the paragraphs box and set the language. It's removed from the list once all its notes are added; **Delete** removes it sooner.
 2. Pick the **Language**, and optionally a **Tag** (e.g. *source::Genki::L3*) to study the set together later.
 3. Under **Second recording**, choose **Another voice** (the paragraph is recorded twice, in two different voices) or **None** (add the textbook's recording later with [Book audio](#63a-book-audio) → *Audio 2*).
-4. Paste the paragraphs (or edit the saved text), with a blank line between them, and click **Prepare**. Each paragraph gets a suggested English translation; edit any you like and untick any you don't want. Paragraphs already in Anki as listening notes are marked and left out.
+4. Paste the paragraphs (or edit the saved text), with a blank line between them, and click **Prepare**. Each paragraph gets a suggested English translation; edit any you like and untick any you don't want. A paragraph can be up to 4,000 characters; split a longer one with a blank line. The English can't be left blank. Paragraphs already in Anki as listening notes are marked and left out.
 5. Click **Add N listening notes**. They go into **Polyglot::Listening::***Language* with their recordings, tagged `pb::listening`.
 
 A listening note only makes the listening card, not the usual language-direction cards. Any note can have a second recording, though, and on ordinary cards it plays after the first.

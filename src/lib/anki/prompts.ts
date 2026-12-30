@@ -44,7 +44,7 @@ export function readingPrompt(text: string, language: AnkiLanguage) {
 export function glossPrompt(text: string, language: AnkiLanguage) {
   return [
     `Give the English meaning of the following ${language} text for the English side of a flashcard.`,
-    "For a single word or short term, give a short gloss (a few words; separate distinct senses with semicolons). For a sentence, give one natural English translation.",
+    "For a single word or short term, give a short gloss (a few words; separate distinct senses with semicolons). For a sentence, give one natural English translation. For a longer passage, translate all of it, keeping its line breaks.",
     "Reply with the English only: no quotes, no labels, no explanation.",
     `${language} text:`,
     text,

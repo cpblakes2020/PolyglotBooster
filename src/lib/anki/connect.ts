@@ -370,6 +370,9 @@ export const anki = {
   retrieveMedia: (filename: string) => invoke<string | false>("retrieveMediaFile", { filename }),
 
   async addNote(language: AnkiLanguage, fields: Record<string, string>, tags: string[]) {
+    // English is the note type's first field, and Anki refuses a note whose
+    // first field is empty, saying only that the note is empty.
+    if (!fields.English?.trim()) throw new AnkiConnectError("The English is blank, and Anki needs it to make the note. Fill it in and add the note again.");
     // Anki requires a deck here, so use the language's own Polyglot deck (the
     // collection has no "Default" deck); fileCards then moves each card to
     // its direction's deck. (Either may have been renamed to sort the deck

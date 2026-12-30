@@ -68,7 +68,9 @@ export async function POST(request: Request) {
   if (typeof kind !== "string" || !kinds.has(kind)) {
     return NextResponse.json({ error: "Unsupported request." }, { status: 400 });
   }
-  const maxLength = kind === "extract" || kind === "sentences" ? 20000 : 2000;
+  // A gloss may be of a whole listening paragraph: up to what one recording
+  // holds (maxChunkLength in lib/llm/tts.ts).
+  const maxLength = kind === "extract" || kind === "sentences" ? 20000 : kind === "gloss" ? 4000 : 2000;
   if (typeof text !== "string" || !text.trim() || text.length > maxLength) {
     return NextResponse.json({ error: `Send between 1 and ${maxLength.toLocaleString()} characters of text.` }, { status: 400 });
   }
