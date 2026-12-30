@@ -87,8 +87,10 @@ export type BranchItem = {
   // The textbook's recording of it (base64 MP3), used instead of
   // text-to-speech when it's added.
   audio?: string;
-  // A second recording (base64 MP3), played after the first.
+  // A second recording (base64 MP3), played after the first, and the voice
+  // that read it if it's text-to-speech.
   audio2?: string;
+  audio2Voice?: string;
 };
 
 function readingInstruction(language: AnkiLanguage) {

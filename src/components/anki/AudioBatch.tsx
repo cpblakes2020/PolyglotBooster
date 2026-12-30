@@ -8,7 +8,7 @@ import { ReadingStyle, VoicePick, useVoiceDefaults } from "@/components/anki/Voi
 import { previewText } from "@/components/settings/VoiceSettings";
 import { anki, ankiSearchValue } from "@/lib/anki/connect";
 import { audioReading, cleanField } from "@/lib/anki/fields";
-import { audio2Field, audioField, audioFilename, audioLanguages, notesField, pbTags, soundField, type AnkiLanguage } from "@/lib/anki/vocab";
+import { audio2Field, audioField, audioLanguages, notesField, pbTags, soundField, speechFilename, type AnkiLanguage } from "@/lib/anki/vocab";
 import type { TtsVoice, VoiceSetting } from "@/lib/voices";
 
 type Job = { noteId: number; language: AnkiLanguage; text: string; reading: string };
@@ -73,7 +73,7 @@ export function AudioBatch({ audio2Ready }: { audio2Ready: boolean }) {
   async function preview(language: AnkiLanguage) {
     setPreviewing(language);
     try {
-      const audio = await speak(previewText[language], language, undefined, settingFor(language));
+      const { data: audio } = await speak(previewText[language], language, undefined, settingFor(language));
       await new Audio(`data:audio/mpeg;base64,${audio}`).play();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "The preview could not be played.");
@@ -121,14 +121,13 @@ export function AudioBatch({ audio2Ready }: { audio2Ready: boolean }) {
   }
 
   async function runJob(job: Job, version?: string) {
+    const { data, voice } = await speak(job.text, job.language, job.reading, settingFor(job.language));
     if (slot === 2) {
-      const audio = await speak(job.text, job.language, job.reading, settingFor(job.language));
-      const filename = await anki.storeMedia(audioFilename(job.noteId, job.language, version ? `2-${version}` : "2"), audio);
+      const filename = await anki.storeMedia(speechFilename(job.noteId, job.language, voice, version ? `2-${version}` : "2"), data);
       await anki.updateFields(job.noteId, { [audio2Field(job.language)]: soundField(filename) });
       return;
     }
-    const audio = await speak(job.text, job.language, job.reading, settingFor(job.language));
-    const filename = await anki.storeMedia(audioFilename(job.noteId, job.language, version), audio);
+    const filename = await anki.storeMedia(speechFilename(job.noteId, job.language, voice, version), data);
     await anki.updateFields(job.noteId, { [audioField(job.language)]: soundField(filename) });
     await anki.addTags([job.noteId], [pbTags.audio(job.language)]);
   }

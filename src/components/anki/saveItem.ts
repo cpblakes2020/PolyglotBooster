@@ -7,7 +7,7 @@ import { anki } from "@/lib/anki/connect";
 import { appendToField, branchNoteBlock, composeNotesField, escapeHtml, markdownToAnkiHtml, readingHtml, withDictBlock } from "@/lib/anki/fields";
 import { dictItemsHtml, type DictNoteItem } from "@/lib/dictionary/notesBlock";
 import { listeningField, listeningOnlyField } from "@/lib/anki/noteType";
-import { audio2Field, audioField, audioFilename, notesField, pbTags, readingLanguages, sentenceTemplateId, soundField, wordTemplateId, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
+import { audio2Field, audioField, audioFilename, notesField, pbTags, readingLanguages, sentenceTemplateId, soundField, speechFilename, wordTemplateId, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
 
 export type ItemOutcome = { kind: "added"; note: VocabNote } | { kind: "commented" } | { kind: "skipped" };
 
@@ -35,8 +35,10 @@ export type ItemDraft = {
   // The textbook's recording (base64 MP3), used instead of text-to-speech;
   // for an item already in Anki it replaces the note's audio.
   audio?: string;
-  // A second recording (base64 MP3), played after the first.
+  // A second recording (base64 MP3), played after the first. audio2Voice:
+  // the voice that read it, if it's text-to-speech.
   audio2?: string;
+  audio2Voice?: string;
 };
 
 // One line per sentence, as a field shows them.
@@ -52,13 +54,14 @@ export type ListeningCardDraft = {
   // The whole recording, and optionally text-to-speech of it (base64 MP3s).
   audio: string;
   audio2?: string;
+  audio2Voice?: string;
   tags: string[];
   seenIn: string;
 };
 
 // A listening-only note for a whole recording. Its first recording is the
 // source's own, so it's tagged for Bulk audio to leave alone.
-export async function saveListeningCard({ language, text, english, audio, audio2, tags, seenIn }: ListeningCardDraft) {
+export async function saveListeningCard({ language, text, english, audio, audio2, audio2Voice, tags, seenIn }: ListeningCardDraft) {
   const noteId = await anki.addNote(language, {
     [language]: fieldLines(text),
     English: fieldLines(english),
@@ -68,13 +71,18 @@ export async function saveListeningCard({ language, text, english, audio, audio2
     ...(seenIn.trim() ? { [notesField(language)]: branchNoteBlock("", seenIn) } : {}),
   }, [pbTags.listening, pbTags.audio(language), pbTags.bookAudio(language), ...tags]);
   const fields: Record<string, string> = { [audioField(language)]: soundField(await anki.storeMedia(audioFilename(noteId, language, "book"), audio)) };
-  if (audio2) fields[audio2Field(language)] = soundField(await anki.storeMedia(audioFilename(noteId, language, "2"), audio2));
+  if (audio2) fields[audio2Field(language)] = soundField(await anki.storeMedia(audio2Voice ? speechFilename(noteId, language, audio2Voice, "2") : audioFilename(noteId, language, "2"), audio2));
   await anki.updateFields(noteId, fields);
 }
 
-// Writes a second recording to the note, which plays after the first.
-async function saveSecondAudio(noteId: number, language: AnkiLanguage, audio: string, version?: string) {
-  const filename = await anki.storeMedia(audioFilename(noteId, language, version ? `book2-${version}` : "book2"), audio);
+// Writes a second recording to the note, which plays after the first. Only a
+// source's own recording is named "book", which Bulk audio leaves alone;
+// text-to-speech is named after its voice.
+async function saveSecondAudio(noteId: number, language: AnkiLanguage, audio: string, voice?: string, version?: string) {
+  const name = voice
+    ? speechFilename(noteId, language, voice, version ? `2-${version}` : "2")
+    : audioFilename(noteId, language, version ? `book2-${version}` : "book2");
+  const filename = await anki.storeMedia(name, audio);
   await anki.updateFields(noteId, { [audio2Field(language)]: soundField(filename) });
 }
 
@@ -118,7 +126,7 @@ export async function saveItem(draft: ItemDraft, onProgress: (message: string) =
     await anki.updateFields(match.noteId, { [notesField(language)]: notes, ...(draft.comment.trim() ? { [notesField("English")]: englishNote } : {}) });
     if (extraTags.length) await anki.addTags([match.noteId], extraTags);
     if (draft.audio) await saveBookAudio(match.noteId, language, draft.audio, Date.now().toString(36));
-    if (draft.audio2) await saveSecondAudio(match.noteId, language, draft.audio2, Date.now().toString(36));
+    if (draft.audio2) await saveSecondAudio(match.noteId, language, draft.audio2, draft.audio2Voice, Date.now().toString(36));
     return { outcome: { kind: "commented" }, audioFailed: false };
   }
 
@@ -131,14 +139,15 @@ export async function saveItem(draft: ItemDraft, onProgress: (message: string) =
   // (a duplicate note); Bulk audio fills in anything missed.
   let audioFailed = false;
   try {
-    if (draft.audio2) await saveSecondAudio(noteId, language, draft.audio2);
+    if (draft.audio2) await saveSecondAudio(noteId, language, draft.audio2, draft.audio2Voice);
     if (draft.audio) {
       onProgress(`Saving the book's ${language} audio...`);
       await saveBookAudio(noteId, language, draft.audio);
       return { outcome: { kind: "added", note: { noteId, tags, fields } }, audioFailed };
     }
     onProgress(`Recording ${language} audio...`);
-    const filename = await anki.storeMedia(audioFilename(noteId, language), await speak(text.trim(), language, draft.reading));
+    const { data, voice } = await speak(text.trim(), language, draft.reading);
+    const filename = await anki.storeMedia(speechFilename(noteId, language, voice), data);
     await anki.updateFields(noteId, { [audioField(language)]: soundField(filename) });
     await anki.addTags([noteId], [pbTags.audio(language)]);
   } catch {

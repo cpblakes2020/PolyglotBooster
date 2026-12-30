@@ -388,7 +388,7 @@ export function PhraseClips({ listeningReady }: { listeningReady: boolean }) {
         }
       }
       try {
-        speech[index] = card?.speech ?? await speak(line, language, card?.reading, defaultFor(language, 2));
+        speech[index] = card?.speech ?? (await speak(line, language, card?.reading, defaultFor(language, 2))).data;
       } catch {
         speechFailed = true;
       }
@@ -407,6 +407,7 @@ export function PhraseClips({ listeningReady }: { listeningReady: boolean }) {
       english: english.map((line) => line || "").join("\n"),
       audio,
       audio2: speechFailed ? undefined : joinMp3s(speech),
+      audio2Voice: defaultFor(language, 2).voice,
       tags: parseTags(batchTag),
       seenIn: source,
     };
@@ -436,15 +437,16 @@ export function PhraseClips({ listeningReady }: { listeningReady: boolean }) {
         setFailures((current) => [...current, `${card.text}: ${error instanceof Error ? error.message : "its notes couldn't be written"}. Fill them in when you add it.`]);
       }
       let audio2 = card.audio2;
+      let audio2Voice: string | undefined;
       if (mode === "monologue" && withSpeech) {
         try {
-          audio2 = await speak(card.text, language, described.reading, defaultFor(language, 2));
+          ({ data: audio2, voice: audio2Voice } = await speak(card.text, language, described.reading, defaultFor(language, 2)));
         } catch (error) {
           setFailures((current) => [...current, `${card.text}: ${error instanceof Error ? error.message : "the text-to-speech couldn't be recorded"}. It has no Audio 2.`]);
         }
       }
       // The text as reviewed, whatever the model made of it.
-      prepared[index] = { text: card.text, ...described, kind: "sentence", tags, audio: card.audio, audio2 };
+      prepared[index] = { text: card.text, ...described, kind: "sentence", tags, audio: card.audio, audio2, audio2Voice };
       known.set(card.text.replace(/\s*\n\s*/g, " "), { english: described.english, reading: described.reading, speech: mode === "monologue" ? audio2 : undefined });
       done += 1;
       setStatus(`Writing the cards' English and notes... ${done} of ${chosenCount}`);

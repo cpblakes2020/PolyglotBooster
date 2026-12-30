@@ -26,10 +26,10 @@ async function postJson<T>(url: string, body: unknown, headers: Record<string, s
 
 // Thai is respelled the way it sounds before recording (see
 // spokenSpelling.ts); reading, the note's romanization, guides that.
-// voice: one other than the saved one (e.g. for a second recording).
+// voice: one other than the saved one (e.g. for a second recording). The
+// voice that read it comes back with the MP3, for its file name.
 export async function speak(text: string, language: AnkiLanguage, reading?: string, voice?: VoiceSetting) {
-  const { data } = await postJson<{ data: string }>("/api/tts", { text, language, delivery: "inline", respell: true, reading, voice });
-  return data;
+  return postJson<{ data: string; voice: string }>("/api/tts", { text, language, delivery: "inline", respell: true, reading, voice });
 }
 
 // What an MP3 clip (base64) says, for checking textbook audio against notes.

@@ -129,7 +129,7 @@ export function BranchQueue({ language, parentText, parentEnglish, analysis, opt
         const dict = withDictionary && language === "Japanese" && isJapaneseTerm(item.text) ? await lookUpDictItems(item.text.trim(), "word").catch(() => []) : [];
         const { outcome } = await saveItem({
           language, text: item.text, english: item.english, reading: item.reading, comment: item.comment, explanation: item.explanation, seenIn: item.seenIn || seenIn,
-          match, target: match ? "existing" : "new", analysis: "", kind: classifyItem(item.text, language).kind, tags: item.tags || [], dict, audio: item.audio, audio2: item.audio2,
+          match, target: match ? "existing" : "new", analysis: "", kind: classifyItem(item.text, language).kind, tags: item.tags || [], dict, audio: item.audio, audio2: item.audio2, audio2Voice: item.audio2Voice,
         });
         if (outcome.kind === "added") known.set(key, outcome.note);
         setTally((current) => ({ ...current, [outcome.kind]: current[outcome.kind] + 1 }));

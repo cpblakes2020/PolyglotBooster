@@ -95,6 +95,12 @@ export function audioFilename(noteId: number, language: AnkiLanguage, version?: 
   return `pb-${noteId}-${tagSlug(language)}${version ? `-${version}` : ""}.${extension}`;
 }
 
+// A text-to-speech recording's name ends in the voice that read it
+// (pb-123-thai-2-cedar.mp3), so a poor reading can be traced to its voice.
+export function speechFilename(noteId: number, language: AnkiLanguage, voice: string, version?: string) {
+  return audioFilename(noteId, language, version ? `${version}-${voice}` : voice);
+}
+
 export type VocabNote = {
   noteId: number;
   tags: string[];

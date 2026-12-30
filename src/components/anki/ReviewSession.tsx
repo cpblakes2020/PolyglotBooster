@@ -13,7 +13,7 @@ import { classifyItem, type Classification, type ItemKind } from "@/lib/anki/cla
 import { anki, ankiSearchValue, reviewFlag } from "@/lib/anki/connect";
 import { blockHtml, cleanField, escapeHtml, existingAnalysis, existingReading, fieldNeedsCleanup, handwrittenRubyReading, hasReading, htmlToText, joinNotesBlocks, markdownToAnkiHtml, notesMiddle, readingHtml, splitNotesBlocks, type NotesBlock } from "@/lib/anki/fields";
 import type { BranchItem, FollowUpExchange } from "@/lib/anki/prompts";
-import { analysisLanguage, ankiLanguages, audio2Field, audioField, audioFilename, notesField, pbTags, readingLabel, readingLanguages, sentenceTemplateId, soundField, wordTemplateId, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
+import { analysisLanguage, ankiLanguages, audio2Field, audioField, audioFilename, notesField, pbTags, readingLabel, readingLanguages, sentenceTemplateId, soundField, speechFilename, wordTemplateId, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
 import { lookUpDictItems } from "@/lib/dictionary/client";
 import { dictItemsHtml, mergeDictItems, parseDictHtml, type DictNoteItem } from "@/lib/dictionary/notesBlock";
 import { llmProviderOptions, type LlmProviderId } from "@/lib/llm/provider";
@@ -116,6 +116,10 @@ const audioMime = (filename: string) => audioTypes[audioExtension(filename)] || 
 // A recording or audio file waiting to replace the note's audio on save.
 // voice: the one it was recorded in, for a recording rather than a file.
 type NewAudio = { data: string; extension: string; from: string; voice?: string };
+
+function newAudioFilename(noteId: number, language: AnkiLanguage, audio: NewAudio, version?: string) {
+  return audio.voice ? speechFilename(noteId, language, audio.voice, version) : audioFilename(noteId, language, version, audio.extension);
+}
 
 function readAudioFile(file: File): Promise<NewAudio> {
   return new Promise((resolve, reject) => {
@@ -519,13 +523,13 @@ export function ReviewSession() {
       if (newAudio) {
         // A replaced recording gets a new file name so the change syncs.
         const version = note.fields[audioField(language)]?.trim() ? Date.now().toString(36) : undefined;
-        const filename = await anki.storeMedia(audioFilename(note.noteId, language, version, newAudio.extension), newAudio.data);
+        const filename = await anki.storeMedia(newAudioFilename(note.noteId, language, newAudio, version), newAudio.data);
         fields[audioField(language)] = soundField(filename);
         tags.push(pbTags.audio(language));
       }
       if (newAudio2) {
         const version = note.fields[audio2Field(language)]?.trim() ? `2-${Date.now().toString(36)}` : "2";
-        const filename = await anki.storeMedia(audioFilename(note.noteId, language, version, newAudio2.extension), newAudio2.data);
+        const filename = await anki.storeMedia(newAudioFilename(note.noteId, language, newAudio2, version), newAudio2.data);
         fields[audio2Field(language)] = soundField(filename);
       }
       if (Object.keys(fields).length) await anki.updateFields(note.noteId, fields);
@@ -563,8 +567,8 @@ export function ReviewSession() {
     setBusy(true);
     setStatus(`Recording in ${setting.voice}...`);
     try {
-      const data = await speak(draft.fieldText.trim() || draft.cleanedText, language, draft.reading || handwrittenReading, setting);
-      (second ? setNewAudio2 : setNewAudio)({ data, extension: "mp3", from: "", voice: setting.voice });
+      const { data, voice } = await speak(draft.fieldText.trim() || draft.cleanedText, language, draft.reading || handwrittenReading, setting);
+      (second ? setNewAudio2 : setNewAudio)({ data, extension: "mp3", from: "", voice });
       setStatus("");
       await new Audio(`data:audio/mpeg;base64,${data}`).play();
     } catch (error) {
@@ -826,7 +830,7 @@ export function ReviewSession() {
             </div>
             <p className="anki-audio-file" title="The Audio field in Anki">
               {newAudio
-                ? <>On save: <code>[sound:{audioFilename(note.noteId, language, soundFilename(note.fields[audioField(language)] || "") ? "…" : undefined, newAudio.extension)}]</code>{newAudio.from ? <> from <b>{newAudio.from}</b></> : <> (new recording in <b>{newAudio.voice}</b>)</>}{soundFilename(note.fields[audioField(language)] || "") && <> · now <code>[sound:{soundFilename(note.fields[audioField(language)] || "")}]</code></>}</>
+                ? <>On save: <code>[sound:{newAudioFilename(note.noteId, language, newAudio, soundFilename(note.fields[audioField(language)] || "") ? "…" : undefined)}]</code>{newAudio.from ? <> from <b>{newAudio.from}</b></> : <> (new recording in <b>{newAudio.voice}</b>)</>}{soundFilename(note.fields[audioField(language)] || "") && <> · now <code>[sound:{soundFilename(note.fields[audioField(language)] || "")}]</code></>}</>
                 : soundFilename(audio1Now) ? <code>[sound:{soundFilename(audio1Now)}]</code> : <span className="anki-note">No audio yet.</span>}
               <span className="anki-audio-drop">{draggingAudio ? "Drop the audio file to use it" : "or drop an audio file here"}</span>
             </p>

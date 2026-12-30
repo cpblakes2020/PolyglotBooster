@@ -5,7 +5,7 @@ import { assist, deleteListening, listeningList, speak, type LaterItem } from "@
 import { anki } from "@/lib/anki/connect";
 import { cleanField, escapeHtml, htmlToText } from "@/lib/anki/fields";
 import { listeningField, listeningOnlyField } from "@/lib/anki/noteType";
-import { audio2Field, audioField, audioFilename, audioLanguages, pbTags, soundField, withPlayerSource, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
+import { audio2Field, audioField, audioLanguages, pbTags, soundField, speechFilename, withPlayerSource, type AnkiLanguage, type VocabNote } from "@/lib/anki/vocab";
 import { llmProviderOptions, type LlmProviderId } from "@/lib/llm/provider";
 import { useVoiceDefaults } from "@/components/anki/VoiceControls";
 
@@ -106,10 +106,10 @@ export function ListeningNotes({ ready }: { ready: boolean }) {
         }, tags);
         const [first, other] = await Promise.all([
           speak(paragraph.text, language),
-          second === "voice" ? speak(paragraph.text, language, undefined, defaultFor(language, 2)) : Promise.resolve(""),
+          second === "voice" ? speak(paragraph.text, language, undefined, defaultFor(language, 2)) : null,
         ]);
-        const fields: Record<string, string> = { [audioField(language)]: soundField(await anki.storeMedia(audioFilename(noteId, language), first)) };
-        if (other) fields[audio2Field(language)] = soundField(await anki.storeMedia(audioFilename(noteId, language, "2"), other));
+        const fields: Record<string, string> = { [audioField(language)]: soundField(await anki.storeMedia(speechFilename(noteId, language, first.voice), first.data)) };
+        if (other) fields[audio2Field(language)] = soundField(await anki.storeMedia(speechFilename(noteId, language, other.voice, "2"), other.data));
         await anki.updateFields(noteId, fields);
         added.add(paragraph.text);
         setDone((count) => count + 1);

@@ -70,7 +70,7 @@ export function ItemEditor({ item, language, seenIn, match, options, depth, tagS
   const usesReading = readingLanguages.has(language);
   const matchEnglish = match ? cleanField(match.fields.English || "", "English").text : "";
 
-  const draft: ItemDraft = { language, text, english, reading, comment, explanation, seenIn, match, target, analysis, kind, tags: parseTags(newTags), dict, audio: item.audio, audio2: item.audio2 };
+  const draft: ItemDraft = { language, text, english, reading, comment, explanation, seenIn, match, target, analysis, kind, tags: parseTags(newTags), dict, audio: item.audio, audio2: item.audio2, audio2Voice: item.audio2Voice };
 
   async function addDictionary(mode: "word" | "sentence") {
     setBusy(true);
